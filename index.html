@@ -83,4 +83,299 @@ footer{background:#041f23;color:#d0dfd9;padding:35px 0}.foot{display:flex;justif
 </div><button class="btn btn-green" type="submit">Préparer mon message</button><p class="form-note">Ce formulaire ne transmet pas encore de données à un serveur. Il prépare le texte pour que vous puissiez le copier et l'envoyer. Aucune information n'est enregistrée par ce prototype.</p></form></div>
 </section>
 
-<section class="section audience" id="inscription-compagn
+<section class="section audience" id="inscription-compagnie">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="eyebrow">Espace professionnel</div>
+      <h2>Inscrire votre compagnie sur VYOREA</h2>
+      <p class="lead">Le représentant crée son accès directement sur VYOREA, puis soumet les informations de sa compagnie. L'inscription est examinée par l'équipe VYOREA avant l'activation de l'espace professionnel.</p>
+    </div>
+    <div class="contact-grid">
+      <div class="contact-info">
+        <h3>Un espace dédié aux transporteurs</h3>
+        <p>Après validation, le propriétaire pourra accéder aux outils de gestion de sa compagnie : autobus, agences, itinéraires, départs, horaires et tarifs.</p>
+        <p><b>Après l'envoi :</b><br>Votre demande reste en attente de vérification. Aucun autobus ni trajet n'est publié automatiquement.</p>
+        <div class="small">Vous pouvez aussi vous inscrire avec un compte VYOREA existant : connectez-vous d'abord dans la section « Mon compte », puis revenez à ce formulaire avec la même adresse e-mail.</div>
+      </div>
+      <form class="form" id="companyRegistrationForm">
+        <h3 style="margin-top:0">1. Compte du représentant</h3>
+        <div class="form-grid">
+          <div class="field"><label for="companyRepName">Nom complet *</label><input id="companyRepName" autocomplete="name" required placeholder="Nom du représentant"></div>
+          <div class="field"><label for="companyRepPhone">Téléphone *</label><input id="companyRepPhone" type="tel" autocomplete="tel" required placeholder="+229 ..."></div>
+          <div class="field full"><label for="companyAccountEmail">E-mail de connexion *</label><input id="companyAccountEmail" type="email" autocomplete="email" required placeholder="representant@entreprise.com"></div>
+          <div class="field full"><label for="companyAccountPassword">Mot de passe (nouveau compte uniquement)</label><input id="companyAccountPassword" type="password" autocomplete="new-password" minlength="8" placeholder="Au moins 8 caractères"></div>
+        </div>
+        <h3>2. Informations de la compagnie</h3>
+        <div class="form-grid">
+          <div class="field full"><label for="companyLegalName">Dénomination légale *</label><input id="companyLegalName" required placeholder="Nom légal de la compagnie"></div>
+          <div class="field full"><label for="companyDisplayName">Nom commercial *</label><input id="companyDisplayName" required placeholder="Nom affiché aux voyageurs"></div>
+          <div class="field"><label for="companyCountryCode">Code pays ISO à 2 lettres *</label><input id="companyCountryCode" required maxlength="2" minlength="2" pattern="[A-Za-z]{2}" value="BJ" placeholder="BJ"></div>
+          <div class="field"><label for="companyRegistrationNumber">Numéro d'enregistrement</label><input id="companyRegistrationNumber" placeholder="Numéro officiel"></div>
+          <div class="field"><label for="companySupportEmail">E-mail de contact</label><input id="companySupportEmail" type="email" placeholder="contact@entreprise.com"></div>
+          <div class="field"><label for="companySupportPhone">Téléphone de contact</label><input id="companySupportPhone" type="tel" placeholder="+229 ..."></div>
+        </div>
+        <button class="btn btn-green" type="submit" id="companySubmitBtn">Soumettre ma compagnie</button>
+        <p class="form-note">Si la confirmation de l'adresse e-mail est activée, confirmez d'abord votre adresse, puis connectez-vous dans « Mon compte » avec le même e-mail. Vous pourrez ensuite renvoyer le formulaire. Le mot de passe est traité uniquement par Supabase Auth et n'est jamais envoyé à la fonction SQL de création de compagnie.</p>
+        <p id="companyRegistrationMessage" class="form-note" role="status" aria-live="polite"></p>
+      </form>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<section class="section wrap" id="compte">
+  <div class="section-head">
+    <div class="eyebrow">Espace personnel</div>
+    <h2>Votre compte VYOREA</h2>
+    <p class="lead">Créez votre compte voyageur ou connectez-vous. Cette première version active l'authentification par e-mail via Supabase.</p>
+  </div>
+  <div class="contact-grid">
+    <div class="contact-info">
+      <h3>Bienvenue sur VYOREA</h3>
+      <p>Votre compte permettra progressivement de retrouver vos réservations, vos billets et vos informations personnelles.</p>
+      <p class="small">La création d'un compte ne signifie pas encore que les réservations ou paiements sont ouverts.</p>
+      <div id="accountStatus" aria-live="polite" class="small">Statut : non connecté.</div>
+    </div>
+    <div class="form">
+      <div id="authForms">
+        <div class="form-grid">
+          <div class="field full"><label for="authName">Nom complet (pour l'inscription)</label><input id="authName" autocomplete="name" placeholder="Votre nom complet"></div>
+          <div class="field full"><label for="authPhone">Téléphone (facultatif)</label><input id="authPhone" type="tel" autocomplete="tel" placeholder="+229 ..."></div>
+          <div class="field full"><label for="authEmail">Adresse e-mail</label><input id="authEmail" type="email" autocomplete="email" required placeholder="vous@exemple.com"></div>
+          <div class="field full"><label for="authPassword">Mot de passe</label><input id="authPassword" type="password" autocomplete="current-password" minlength="8" required placeholder="Au moins 8 caractères"></div>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
+          <button class="btn btn-green" type="button" id="signUpBtn">Créer mon compte</button>
+          <button class="btn" style="background:#e9f4ef;color:#062d32" type="button" id="signInBtn">Me connecter</button>
+        </div>
+        <p class="form-note">En créant un compte, vous acceptez que les informations nécessaires soient traitées pour gérer votre accès. Ajoutez les mentions légales et la politique de confidentialité avant l'ouverture publique.</p>
+      </div>
+      <div id="loggedInPanel" hidden>
+        <h3 id="welcomeUser">Vous êtes connecté.</h3>
+        <p class="lead" id="profileDetails"></p>
+        <button class="btn btn-green" type="button" id="signOutBtn">Se déconnecter</button>
+      </div>
+      <p id="authMessage" class="form-note" role="status" aria-live="polite"></p>
+    </div>
+  </div>
+</section>
+
+<footer><div class="wrap foot"><div><div class="foot-brand">VYOREA</div><small>La mobilité interurbaine, connectée.<br>Un projet conçu avec l'ambition de connecter les voyageurs et les transporteurs en Afrique.</small></div><div class="foot-links"><a href="#solution">La solution</a><a href="#transporteurs">Transporteurs</a><a href="#partenariat">Partenariat</a></div><small>© 2026 VYOREA · Site de présentation du projet</small></div></footer>
+<div class="toast" id="toast" role="status"></div>
+<script>
+const toast=document.getElementById('toast');
+function showToast(msg){toast.textContent=msg;toast.classList.add('show');setTimeout(()=>toast.classList.remove('show'),3200)}
+document.getElementById('partnerForm').addEventListener('submit',async function(e){
+ e.preventDefault();
+ const fields=[['Entreprise','company'],['Contact','person'],['E-mail','email'],['Téléphone','phone'],['Profil','type'],['Message','message']];
+ const body='PRISE DE CONTACT — PARTENARIAT VYOREA\n\n'+fields.map(([label,id])=>label+': '+(document.getElementById(id).value.trim()||'Non renseigné')).join('\n');
+ try{await navigator.clipboard.writeText(body);showToast('Message copié. Vous pouvez le coller dans votre e-mail ou votre messagerie.')}
+ catch(err){const area=document.createElement('textarea');area.value=body;document.body.appendChild(area);area.select();document.execCommand('copy');area.remove();showToast('Message préparé. Vous pouvez le coller dans votre messagerie.')}
+});
+</script>
+
+<script type="module">
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
+const SUPABASE_URL = 'https://qrhijkesuzjwitvmnody.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_X_ovFaCm7RICfCWNuHmrAA_r0lSw-df';
+
+const messageEl = document.getElementById('authMessage');
+const statusEl = document.getElementById('accountStatus');
+const authForms = document.getElementById('authForms');
+const loggedInPanel = document.getElementById('loggedInPanel');
+const companyForm = document.getElementById('companyRegistrationForm');
+const companyMessageEl = document.getElementById('companyRegistrationMessage');
+const companySubmitBtn = document.getElementById('companySubmitBtn');
+const PENDING_COMPANY_KEY = 'vyorea_pending_company_registration_v1';
+
+function showMessage(message, isError = false) {
+  messageEl.textContent = message;
+  messageEl.style.color = isError ? '#b42318' : '#137b5b';
+}
+function showCompanyMessage(message, isError = false) {
+  companyMessageEl.textContent = message;
+  companyMessageEl.style.color = isError ? '#b42318' : '#137b5b';
+}
+
+const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
+async function refreshSession() {
+  const { data: { session }, error } = await supabase.auth.getSession();
+  if (error) showMessage(error.message, true);
+  const user = session?.user;
+  if (!user) {
+    statusEl.textContent = 'Statut : non connecté.';
+    authForms.hidden = false;
+    loggedInPanel.hidden = true;
+    return null;
+  }
+  statusEl.textContent = 'Statut : connecté.';
+  authForms.hidden = true;
+  loggedInPanel.hidden = false;
+  const name = user.user_metadata?.full_name || user.user_metadata?.name || user.email;
+  document.getElementById('welcomeUser').textContent = 'Bienvenue, ' + name;
+  document.getElementById('profileDetails').textContent = 'Adresse e-mail : ' + (user.email || 'Non renseignée') + '. Votre compte est authentifié.';
+  return session;
+}
+
+function readCompanyForm() {
+  return {
+    full_name: document.getElementById('companyRepName').value.trim(),
+    phone: document.getElementById('companyRepPhone').value.trim(),
+    email: document.getElementById('companyAccountEmail').value.trim().toLowerCase(),
+    legal_name: document.getElementById('companyLegalName').value.trim(),
+    display_name: document.getElementById('companyDisplayName').value.trim(),
+    country_code: document.getElementById('companyCountryCode').value.trim().toUpperCase(),
+    registration_number: document.getElementById('companyRegistrationNumber').value.trim(),
+    support_email: document.getElementById('companySupportEmail').value.trim().toLowerCase(),
+    support_phone: document.getElementById('companySupportPhone').value.trim()
+  };
+}
+
+async function createCompanyForAuthenticatedUser(payload, user) {
+  if (!user?.id || !user.email) {
+    showCompanyMessage('Connectez-vous à votre compte VYOREA avant de soumettre la compagnie.', true);
+    return false;
+  }
+  if (payload.email !== user.email.toLowerCase()) {
+    showCompanyMessage('L’adresse e-mail du formulaire doit être celle du compte actuellement connecté.', true);
+    return false;
+  }
+  const { data, error } = await supabase.rpc('register_company', {
+    p_legal_name: payload.legal_name,
+    p_display_name: payload.display_name,
+    p_country_code: payload.country_code,
+    p_registration_number: payload.registration_number || null,
+    p_support_email: payload.support_email || null,
+    p_support_phone: payload.support_phone || null,
+    p_full_name: payload.full_name,
+    p_phone: payload.phone || null
+  });
+  if (error) {
+    showCompanyMessage('La demande n’a pas été enregistrée : ' + error.message, true);
+    return false;
+  }
+  sessionStorage.removeItem(PENDING_COMPANY_KEY);
+  showCompanyMessage('Demande envoyée avec succès. Votre compagnie est en attente de vérification par VYOREA. Référence : ' + data + '.');
+  companyForm.reset();
+  document.getElementById('companyCountryCode').value = 'BJ';
+  return true;
+}
+
+async function completePendingCompanyRegistration(user) {
+  const raw = sessionStorage.getItem(PENDING_COMPANY_KEY);
+  if (!raw) return;
+  let payload;
+  try {
+    payload = JSON.parse(raw);
+  } catch {
+    sessionStorage.removeItem(PENDING_COMPANY_KEY);
+    showCompanyMessage('Le brouillon d’inscription est illisible. Remplissez à nouveau le formulaire.', true);
+    return;
+  }
+  if (payload.email !== (user.email || '').toLowerCase()) {
+    showCompanyMessage('Un brouillon de compagnie attend une connexion avec l’adresse e-mail utilisée lors de son inscription.', true);
+    return;
+  }
+  await createCompanyForAuthenticatedUser(payload, user);
+}
+
+companyForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const payload = readCompanyForm();
+  const password = document.getElementById('companyAccountPassword').value;
+  if (!payload.full_name || !payload.phone || !payload.email || !payload.legal_name || !payload.display_name) {
+    showCompanyMessage('Veuillez renseigner tous les champs obligatoires.', true);
+    return;
+  }
+  if (!/^[A-Z]{2}$/.test(payload.country_code)) {
+    showCompanyMessage('Le code pays doit contenir exactement deux lettres, par exemple BJ, NG ou CI.', true);
+    return;
+  }
+
+  companySubmitBtn.disabled = true;
+  companySubmitBtn.textContent = 'Traitement en cours…';
+  try {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (session?.user) {
+      await createCompanyForAuthenticatedUser(payload, session.user);
+      return;
+    }
+
+    if (password.length < 8) {
+      showCompanyMessage('Pour créer un nouveau compte, choisissez un mot de passe d’au moins 8 caractères. Si vous avez déjà un compte, connectez-vous dans « Mon compte » puis revenez ici.', true);
+      return;
+    }
+
+    sessionStorage.setItem(PENDING_COMPANY_KEY, JSON.stringify(payload));
+    const { data, error } = await supabase.auth.signUp({
+      email: payload.email,
+      password,
+      options: { data: { full_name: payload.full_name, phone: payload.phone, preferred_language: 'fr' } }
+    });
+    if (error) {
+      showCompanyMessage('Création du compte impossible : ' + error.message + '. Si vous avez déjà un compte, connectez-vous dans « Mon compte » puis soumettez à nouveau votre compagnie.', true);
+      return;
+    }
+    if (data.session) {
+      await createCompanyForAuthenticatedUser(payload, data.user);
+    } else {
+      showCompanyMessage('Compte créé. Confirmez votre adresse e-mail si Supabase le demande, puis connectez-vous dans « Mon compte » avec cette adresse. Votre demande de compagnie sera finalisée après connexion dans ce même navigateur.');
+    }
+  } catch (error) {
+    showCompanyMessage('Une erreur inattendue est survenue : ' + (error?.message || 'veuillez réessayer.'), true);
+  } finally {
+    companySubmitBtn.disabled = false;
+    companySubmitBtn.textContent = 'Soumettre ma compagnie';
+  }
+});
+
+// Inscription et connexion des voyageurs déjà présentes dans V1.
+document.getElementById('signUpBtn').addEventListener('click', async () => {
+  const fullName = document.getElementById('authName').value.trim();
+  const phone = document.getElementById('authPhone').value.trim();
+  const email = document.getElementById('authEmail').value.trim();
+  const password = document.getElementById('authPassword').value;
+  if (!fullName || !email || password.length < 8) {
+    showMessage('Renseignez votre nom, un e-mail valide et un mot de passe d’au moins 8 caractères.', true);
+    return;
+  }
+  const { data, error } = await supabase.auth.signUp({
+    email, password,
+    options: { data: { full_name: fullName, phone, preferred_language: 'fr' } }
+  });
+  if (error) return showMessage(error.message, true);
+  if (data.session) {
+    showMessage('Compte créé et connecté.');
+    await refreshSession();
+  } else {
+    showMessage('Inscription enregistrée. Vérifiez votre boîte e-mail pour confirmer votre adresse avant de vous connecter.');
+  }
+});
+
+document.getElementById('signInBtn').addEventListener('click', async () => {
+  const email = document.getElementById('authEmail').value.trim();
+  const password = document.getElementById('authPassword').value;
+  if (!email || !password) return showMessage('Saisissez votre e-mail et votre mot de passe.', true);
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) return showMessage(error.message, true);
+  showMessage('Connexion réussie.');
+  const session = await refreshSession();
+  if (session?.user) await completePendingCompanyRegistration(session.user);
+});
+
+document.getElementById('signOutBtn').addEventListener('click', async () => {
+  const { error } = await supabase.auth.signOut();
+  if (error) return showMessage(error.message, true);
+  showMessage('Vous êtes déconnecté.');
+  await refreshSession();
+});
+
+supabase.auth.onAuthStateChange(() => { refreshSession(); });
+await refreshSession();
+</script>
+
+</body>
+  </html>
