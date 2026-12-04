@@ -1,44 +1,65 @@
-
-name: VYOREA Backend Verification
+name: VYOREA Backend Installation
 
 on:
   push:
     branches: [main]
-    paths:
-      - 'backend/**'
-      - '.github/workflows/backend-check.yml'
-  pull_request:
-    branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
-  verify:
+  install-backend:
     runs-on: ubuntu-latest
 
-    defaults:
-      run:
-        working-directory: backend
-
     steps:
-      - name: Get source code
+      - name: Get repository
         uses: actions/checkout@v4
 
       - name: Install Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: backend/package-lock.json
 
-      - name: Install dependencies
-        run: npm ci
+      - name: Extract backend ZIP into backend folder
+        run: |
+          ZIP_FILE=$(find . -maxdepth 2 -type f -iname '*.zip' ! -path './.git/*' | head -n 1)
 
-      - name: Generate Prisma Client
-        run: npx prisma generate
+          if [ -z "$ZIP_FILE" ]; then
+            echo "ERREUR : aucun fichier ZIP trouvé."
+            exit 1
+          fi
 
-      - name: Validate Prisma schema
-        run: npx prisma validate
+          mkdir -p /tmp/vyorea-unpack
+          unzip -q "$ZIP_FILE" -d /tmp/vyorea-unpack
 
-      - name: Build backend
-        run: npm run build
-        
+          PACKAGE_FILE=$(find /tmp/vyorea-unpack -maxdepth 5 -name package.json -print -quit)
+
+          if [ -z "$PACKAGE_FILE" ]; then
+            echo "ERREUR : package.json introuvable dans le ZIP."
+            exit 1
+          fi
+
+          SOURCE_DIR=$(dirname "$PACKAGE_FILE")
+          mkdir -p backend
+          cp -a "$SOURCE_DIR"/. backend/
+
+      - name: Save backend to GitHub
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add backend
+          git commit -m "Install VYOREA backend" || echo "Aucun changement à enregistrer"
+          git push
+
+      - name: Install and build backend
+        working-directory: backend
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci
+          else
+            npm install
+          fi
+          npx prisma generate
+          npx prisma validate
+          npm run build
