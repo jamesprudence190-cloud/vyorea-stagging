@@ -21,6 +21,25 @@ enum UserStatus {
   DISABLED
 }
 
+enum CompanyStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  SUSPENDED
+}
+
+enum LocationType {
+  BUS_STATION
+  COMPANY_AGENCY
+  AUTHORIZED_BOARDING_POINT
+}
+
+enum VerificationStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
 model User {
   id           String     @id @default(uuid()) @db.Uuid
   email        String     @unique
@@ -29,9 +48,69 @@ model User {
   phone        String?
   role         UserRole   @default(CUSTOMER)
   status       UserStatus @default(ACTIVE)
+  companies    Company[]  @relation("CompanyOwner")
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
 
   @@index([status, role])
   @@map("users")
+}
+
+model Company {
+  id              String        @id @default(uuid()) @db.Uuid
+  name            String
+  legalName       String?
+  registrationNo  String?
+  countryCode     String        @default("BJ")
+  city            String
+  address         String?
+  phone           String
+  email           String
+  description     String?
+  status          CompanyStatus @default(PENDING)
+  rejectionReason String?
+  ownerId         String        @db.Uuid
+  owner           User          @relation("CompanyOwner", fields: [ownerId], references: [id], onDelete: Restrict)
+  agencies        Agency[]
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@index([status, countryCode])
+  @@index([ownerId])
+  @@map("companies")
+}
+
+model Agency {
+  id           String             @id @default(uuid()) @db.Uuid
+  companyId    String             @db.Uuid
+  company      Company            @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  name         String
+  city         String
+  address      String
+  phone        String?
+  verification VerificationStatus @default(PENDING)
+  boardingPoints BoardingPoint[]
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+
+  @@index([companyId, verification])
+  @@map("agencies")
+}
+
+model BoardingPoint {
+  id        String       @id @default(uuid()) @db.Uuid
+  name      String
+  city      String
+  address   String
+  type      LocationType
+  agencyId  String?      @db.Uuid
+  agency    Agency?      @relation(fields: [agencyId], references: [id], onDelete: SetNull)
+  isActive  Boolean      @default(false)
+  latitude  Decimal?     @db.Decimal(10, 7)
+  longitude Decimal?     @db.Decimal(10, 7)
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  @@index([city, type, isActive])
+  @@map("boarding_points")
 }
