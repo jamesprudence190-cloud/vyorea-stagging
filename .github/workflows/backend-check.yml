@@ -17,7 +17,6 @@ permissions:
 
 jobs:
   validate-backend:
-    if: ${{ hashFiles('backend/package.json') != '' }}
     runs-on: ubuntu-latest
     env:
       DATABASE_URL: postgresql://ci:ci@localhost:5432/vyorea_ci?schema=public
