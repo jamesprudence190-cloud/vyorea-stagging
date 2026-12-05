@@ -35,7 +35,7 @@ export class PaymentsController {
 
   @Roles(UserRole.OPERATOR, UserRole.ADMIN, UserRole.SUPER_ADMIN)
   @Post('tickets/validate/:token')
-  validateTicket(@Param('token') token: string) {
-    return this.payments.validateTicket(token);
+  validateTicket(@CurrentUser() user: { id: string; role: UserRole }, @Param('token') token: string) {
+    return this.payments.validateTicket(token, user.id, user.role);
   }
 }
