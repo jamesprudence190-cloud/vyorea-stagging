@@ -33,6 +33,14 @@ export class ReservationsService {
             where: { id: { in: expiredSeats.map((item) => item.seatInventoryId) }, status: 'HELD' },
             data: { status: 'AVAILABLE' },
           });
+          await tx.ticket.updateMany({
+            where: { reservationId: { in: expiredIds }, status: 'PENDING_PAYMENT' },
+            data: { status: 'CANCELLED' },
+          });
+          await tx.payment.updateMany({
+            where: { reservationId: { in: expiredIds }, status: 'PENDING' },
+            data: { status: 'FAILED', rawStatus: 'RESERVATION_EXPIRED' },
+          });
           await tx.reservation.updateMany({
             where: { id: { in: expiredIds } }, data: { status: 'EXPIRED' },
           });
@@ -55,15 +63,24 @@ export class ReservationsService {
           data: {
             reference: `VYR-${randomBytes(5).toString('hex').toUpperCase()}`,
             userId, tripId: trip.id, totalAmount: new Prisma.Decimal(trip.price).mul(seats.length),
-            currency: trip.currency, expiresAt: new Date(Date.now() + 15 * 60 * 1000),
+            currency: trip.currency, expiresAt: trip.departureAt,
             seats: { create: seats.map((seat) => ({ seatInventoryId: seat.id })) },
+            tickets: {
+              create: seats.map((seat) => ({
+                ticketNumber: `VYR-${randomBytes(6).toString('hex').toUpperCase()}`,
+                seatNumber: seat.seatNumber,
+                qrToken: randomBytes(32).toString('hex'),
+                status: 'PENDING_PAYMENT',
+              })),
+            },
           },
           select: {
             id: true, reference: true, status: true, totalAmount: true, currency: true, expiresAt: true,
             seats: { select: { seatInventory: { select: { seatNumber: true } } } },
+            tickets: { select: { id: true, ticketNumber: true, seatNumber: true, qrToken: true, status: true } },
           },
         });
-        return reservation;
+        return { ...reservation, paymentAtBoarding: true, boardingMessage: 'Présentez ce billet à l’agence ou au point d’embarquement autorisé et réglez sur place. Le billet sera activé après confirmation du paiement par un agent.' };
       }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2034') {
@@ -87,20 +104,18 @@ export class ReservationsService {
         throw new BadRequestException('Seules les réservations en attente de paiement peuvent être annulées en ligne');
       }
       await tx.seatInventory.updateMany({
-        where: {
-          id: { in: reservation.seats.map((seat) => seat.seatInventoryId) },
-          status: 'HELD',
-        },
+        where: { id: { in: reservation.seats.map((seat) => seat.seatInventoryId) }, status: 'HELD' },
         data: { status: 'AVAILABLE' },
       });
       await tx.payment.updateMany({
         where: { reservationId: reservation.id, status: 'PENDING' },
         data: { status: 'FAILED', rawStatus: 'CANCELLED_BY_CUSTOMER' },
       });
-      await tx.reservation.update({
-        where: { id: reservation.id },
+      await tx.ticket.updateMany({
+        where: { reservationId: reservation.id, status: 'PENDING_PAYMENT' },
         data: { status: 'CANCELLED' },
       });
+      await tx.reservation.update({ where: { id: reservation.id }, data: { status: 'CANCELLED' } });
       return { cancelled: true, reference: reservation.reference };
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
   }
@@ -112,6 +127,7 @@ export class ReservationsService {
         id: true, reference: true, status: true, totalAmount: true, currency: true, expiresAt: true, createdAt: true,
         trip: { select: { departureAt: true, arrivalAt: true, route: { select: { originCity: true, destinationCity: true } } } },
         seats: { select: { seatInventory: { select: { seatNumber: true } } } },
+        tickets: { select: { id: true, ticketNumber: true, seatNumber: true, qrToken: true, status: true } },
       },
       orderBy: { createdAt: 'desc' }, take: 50,
     });
