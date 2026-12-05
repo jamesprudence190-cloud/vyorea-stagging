@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import QRCode from "react-native-qrcode-svg";
 import {
   SafeAreaView, ScrollView, StatusBar, StyleSheet, Text, TextInput,
   TouchableOpacity, View, ActivityIndicator
@@ -251,7 +252,8 @@ export default function App() {
           {(reservation.tickets || []).map(t => <View key={t.id} style={styles.ticketBox}>
             <Text style={styles.ticketNumber}>{t.ticketNumber} · Place {t.seatNumber}</Text>
             <Text style={styles.pending}>En attente de paiement</Text>
-            <Text selectable style={styles.qrToken}>Code QR : {t.qrToken}</Text>
+            <View style={styles.qrWrap}><QRCode value={t.qrToken} size={150} backgroundColor="#FFFFFF" color="#0B1F3A" /></View>
+            <Text selectable style={styles.qrToken}>Code de contrôle : {t.qrToken}</Text>
           </View>)}
           <Button title="Voir mes réservations" onPress={loadMyItems} />
         </View>}
@@ -269,7 +271,8 @@ export default function App() {
           {myTickets.map(t => <View key={t.id} style={styles.ticketBox}>
             <Text style={styles.ticketNumber}>{t.ticketNumber} · Place {t.seatNumber}</Text>
             <Text style={t.status === "VALID" ? styles.ticketStatus : styles.pending}>{t.status}</Text>
-            <Text selectable style={styles.qrToken}>Code QR : {t.qrToken}</Text>
+            <View style={styles.qrWrap}><QRCode value={t.qrToken} size={150} backgroundColor="#FFFFFF" color="#0B1F3A" /></View>
+            <Text selectable style={styles.qrToken}>Code de contrôle : {t.qrToken}</Text>
           </View>)}
           <Button title="Actualiser mes billets" onPress={loadMyItems} />
         </View>}
@@ -337,6 +340,7 @@ const styles = StyleSheet.create({
   ticketBox: { borderWidth: 1, borderColor: C.line, borderRadius: 12, padding: 12, marginTop: 11 },
   ticketNumber: { color: C.ink, fontSize: 12, fontWeight: "900" },
   qrToken: { color: C.muted, fontSize: 9, lineHeight: 14, marginTop: 7 },
+  qrWrap: { alignItems: "center", paddingVertical: 12 },
   switchLink: { alignItems: "center", paddingVertical: 12 },
   linkText: { color: C.blue, fontSize: 12, fontWeight: "800" },
   settings: { padding: 14, backgroundColor: C.white, borderRadius: 14, marginTop: 5 },
