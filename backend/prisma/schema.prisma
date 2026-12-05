@@ -255,7 +255,7 @@ model Ticket {
   reservationId String @db.Uuid
   reservation Reservation @relation(fields: [reservationId], references: [id], onDelete: Restrict)
   ticketNumber String @unique
-  tokenHash String @unique
+  qrToken String @unique
   status TicketStatus @default(VALID)
   usedAt DateTime?
   createdAt DateTime @default(now())
