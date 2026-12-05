@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0B1F3A"><title>VYOREA — Caisse agence</title>
+<style>
+:root{font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;color:#17243A;background:#F3F6FB}
+*{box-sizing:border-box}body{margin:0}.top{background:#0B1F3A;color:white;padding:22px max(18px,calc((100% - 760px)/2));display:flex;align-items:center;justify-content:space-between}
+.brand{font-weight:900;letter-spacing:3px;font-size:20px}.tag{font-size:11px;color:#B8C8DF;margin-top:3px}
+main{max-width:760px;margin:26px auto;padding:0 16px}.card{background:white;border:1px solid #E3EAF3;border-radius:18px;padding:20px;margin-bottom:15px;box-shadow:0 8px 24px #10284A0A}
+h1{font-size:23px;margin:0 0 7px}h2{font-size:17px;margin:0 0 15px}.muted{color:#718096;font-size:13px;line-height:1.5}
+label{display:block;font-size:10px;font-weight:800;letter-spacing:1px;color:#718096;margin:13px 0 6px}
+input{width:100%;padding:13px;border:1px solid #DCE4EF;border-radius:10px;font:inherit;color:#17243A}
+button{border:0;border-radius:10px;background:#1769E0;color:white;padding:13px 17px;font-weight:800;font-size:13px;cursor:pointer;margin-top:12px;width:100%}
+button:disabled{opacity:.5;cursor:wait}.secondary{background:#EAF1FF;color:#1769E0}.danger{background:#FDEEEE;color:#B42318}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.value{font-size:14px;font-weight:800;margin-top:5px;overflow-wrap:anywhere}.item{padding:12px;border-radius:10px;background:#F7F9FC}
+.status{display:inline-block;padding:7px 10px;border-radius:20px;background:#FFF2D8;color:#8A4B00;font-size:11px;font-weight:900}
+.status.ok{background:#E7F6EC;color:#137342}.notice{padding:12px;border-radius:10px;font-size:13px;margin-bottom:12px;display:none}.err{background:#FDEEEE;color:#B42318}.good{background:#E7F6EC;color:#137342}
+.hidden{display:none!important}.foot{text-align:center;color:#718096;font-size:11px;padding:20px}
+@media(max-width:520px){.grid{grid-template-columns:1fr}.top{padding:18px}}
+</style>
+</head>
+<body>
+<header class="top"><div><div class="brand">VYOREA</div><div class="tag">Espace professionnel · Caisse agence</div></div><button id="logout" class="secondary hidden" style="width:auto;margin:0">Déconnexion</button></header>
+<main>
+<section class="card">
+<h1>Caisse de réservation</h1>
+<p class="muted">Retrouvez une réservation, vérifiez le voyageur et le montant, puis confirmez le paiement reçu en espèces.</p>
+<div id="notice" class="notice"></div>
+<label for="api">ADRESSE DU SERVEUR API</label><input id="api" placeholder="https://adresse-de-votre-api">
+<div id="login">
+<h2 style="margin-top:20px">Connexion agent</h2>
+<label for="email">E-MAIL PROFESSIONNEL</label><input id="email" type="email" autocomplete="username" placeholder="agent@compagnie.com">
+<label for="password">MOT DE PASSE</label><input id="password" type="password" autocomplete="current-password" placeholder="Mot de passe">
+<button id="loginBtn">Se connecter</button>
+</div>
+<div id="desk" class="hidden">
+<h2 style="margin-top:20px">Rechercher une réservation</h2>
+<label for="reference">RÉFÉRENCE DU VOYAGEUR</label><input id="reference" placeholder="VYR-XXXXXXXXXX" autocapitalize="characters">
+<button id="lookupBtn">Vérifier la réservation</button>
+</div>
+</section>
+<section id="result" class="card hidden">
+<h2>Détails de la réservation</h2>
+<div class="grid">
+<div class="item"><div class="muted">Voyageur</div><div class="value" id="passenger"></div></div>
+<div class="item"><div class="muted">Téléphone</div><div class="value" id="phone"></div></div>
+<div class="item"><div class="muted">Trajet</div><div class="value" id="route"></div></div>
+<div class="item"><div class="muted">Départ</div><div class="value" id="departure"></div></div>
+<div class="item"><div class="muted">Places</div><div class="value" id="seats"></div></div>
+<div class="item"><div class="muted">Montant à recevoir</div><div class="value" id="amount"></div></div>
+</div>
+<p style="margin:15px 0 8px"><span id="reservationStatus" class="status"></span> <span id="paymentStatus" class="status"></span></p>
+<div id="ticketList" class="muted"></div>
+<button id="confirmBtn">Confirmer le paiement reçu</button>
+<p class="muted">Confirmez uniquement après avoir réellement reçu la totalité du montant indiqué. Cette action active les billets du voyageur.</p>
+</section>
+<div class="foot">VYOREA · Les paiements en espèces sont confirmés par un agent autorisé.</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let token="",current=null;
+const api=()=> $("api").value.trim().replace(/\/+$/,"");
+function notice(message,type="err"){const n=$("notice");n.textContent=message;n.className="notice "+(type==="good"?"good":"err");n.style.display="block"}
+function clearNotice(){$("notice").style.display="none"}
+async function call(path,options={}){
+ if(!api())throw Error("Renseignez l’adresse de l’API.");
+ const r=await fetch(api()+"/v1"+path,{...options,headers:{"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{}),...(options.headers||{})}});
+ const data=await r.json().catch(()=>({}));
+ if(!r.ok)throw Error(Array.isArray(data.message)?data.message.join(" · "):(data.message||"Erreur serveur "+r.status));
+ return data;
+}
+function busy(button,on){button.disabled=on;button.dataset.old ||= button.textContent;button.textContent=on?"Traitement…":button.dataset.old}
+$("loginBtn").onclick=async()=>{
+ clearNotice();busy($("loginBtn"),true);
+ try{
+  const data=await call("/auth/login",{method:"POST",body:JSON.stringify({email:$("email").value.trim(),password:$("password").value})});
+  if(data.user.role!=="OPERATOR"&&data.user.role!=="ADMIN"&&data.user.role!=="SUPER_ADMIN")throw Error("Ce compte n’a pas les droits d’accès à la caisse.");
+  token=data.accessToken;$("login").classList.add("hidden");$("desk").classList.remove("hidden");$("logout").classList.remove("hidden");
+  notice("Connexion réussie. Vous pouvez rechercher une réservation.","good");
+ }catch(e){notice(e.message)}finally{busy($("loginBtn"),false)}
+};
+$("lookupBtn").onclick=async()=>{
+ clearNotice();$("result").classList.add("hidden");busy($("lookupBtn"),true);
+ try{
+  const ref=encodeURIComponent($("reference").value.trim().toUpperCase());
+  if(!ref)throw Error("Saisissez la référence de réservation.");
+  const d=await call("/payments/agency/reservations/"+ref);
+  current=d;
+  $("passenger").textContent=d.passenger.fullName;
+  $("phone").textContent=d.passenger.phone||"Non renseigné";
+  $("route").textContent=d.trip.origin+" → "+d.trip.destination;
+  $("departure").textContent=new Date(d.trip.departureAt).toLocaleString("fr-FR");
+  $("seats").textContent=d.seats.join(", ");
+  $("amount").textContent=Number(d.amount).toLocaleString("fr-FR")+" "+d.currency;
+  $("reservationStatus").textContent="Réservation : "+d.status;
+  $("paymentStatus").textContent="Paiement : "+d.paymentStatus;
+  $("paymentStatus").className="status "+(d.paymentStatus==="SUCCEEDED"?"ok":"");
+  $("ticketList").innerHTML="";
+  d.tickets.forEach(t=>{const p=document.createElement("p");p.textContent=t.ticketNumber+" · place "+(t.seatNumber||"—")+" · "+t.status;$("ticketList").appendChild(p)});
+  const canConfirm=d.status==="PENDING_PAYMENT"&&d.paymentStatus==="PENDING"&&!!d.paymentId;
+  $("confirmBtn").classList.toggle("hidden",!canConfirm);
+  if(!d.paymentId)notice("Aucun paiement CASH_AGENCY n’a encore été créé pour cette réservation.","err");
+  else if(d.paymentStatus==="SUCCEEDED")notice("Paiement déjà confirmé. Les billets ont été activés.","good");
+  else if(d.status!=="PENDING_PAYMENT")notice("Cette réservation ne peut plus être réglée.","err");
+  $("result").classList.remove("hidden");
+ }catch(e){notice(e.message)}finally{busy($("lookupBtn"),false)}
+};
+$("confirmBtn").onclick=async()=>{
+ if(!current||!current.paymentId)return;
+ if(!confirm("Confirmer que vous avez reçu "+Number(current.amount).toLocaleString("fr-FR")+" "+current.currency+" en espèces ?"))return;
+ clearNotice();busy($("confirmBtn"),true);
+ try{
+  const d=await call("/payments/"+encodeURIComponent(current.paymentId)+"/confirm-cash",{method:"POST"});
+  notice("Paiement confirmé. Les billets sont maintenant valides pour l’embarquement.","good");
+  await $("lookupBtn").onclick();
+ }catch(e){notice(e.message)}finally{busy($("confirmBtn"),false)}
+};
+$("logout").onclick=()=>{token="";current=null;$("login").classList.remove("hidden");$("desk").classList.add("hidden");$("result").classList.add("hidden");$("logout").classList.add("hidden");$("password").value="";clearNotice()};
+</script>
+</body></html>
