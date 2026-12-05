@@ -1,0 +1,21 @@
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+!.env.production.example
+backend/.env
+backend/.env.*
+!backend/.env.example
+
+# Dependencies and build outputs
+node_modules/
+**/node_modules/
+backend/dist/
+mobile/dist/
+mobile/.expo/
+coverage/
+
+# Local files
+.DS_Store
+*.log
+*.tmp
