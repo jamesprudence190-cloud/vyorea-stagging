@@ -5,6 +5,7 @@ import { JwtModule } from '@nestjs/jwt';
 import { PrismaModule } from './prisma/prisma.module';
 import { HealthController } from './health/health.controller';
 import { AuthModule } from './auth/auth.module';
+import { CompaniesModule } from './companies/companies.module';
 import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
 import { RolesGuard } from './auth/guards/roles.guard';
 
@@ -14,6 +15,7 @@ import { RolesGuard } from './auth/guards/roles.guard';
     JwtModule.register({ global: true }),
     PrismaModule,
     AuthModule,
+    CompaniesModule,
   ],
   controllers: [HealthController],
   providers: [
