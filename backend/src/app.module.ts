@@ -7,6 +7,7 @@ import { HealthController } from './health/health.controller';
 import { AuthModule } from './auth/auth.module';
 import { CompaniesModule } from './companies/companies.module';
 import { TripsModule } from './trips/trips.module';
+import { ReservationsModule } from './reservations/reservations.module';
 import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
 import { RolesGuard } from './auth/guards/roles.guard';
 
@@ -18,6 +19,7 @@ import { RolesGuard } from './auth/guards/roles.guard';
     AuthModule,
     CompaniesModule,
     TripsModule,
+    ReservationsModule,
   ],
   controllers: [HealthController],
   providers: [
