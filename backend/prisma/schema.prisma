@@ -7,65 +7,17 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-enum UserRole {
-  CUSTOMER
-  OPERATOR
-  ADMIN
-  SUPER_ADMIN
-}
-enum UserStatus {
-  ACTIVE
-  PENDING
-  SUSPENDED
-  DISABLED
-}
-enum CompanyStatus {
-  PENDING
-  APPROVED
-  REJECTED
-  SUSPENDED
-}
-enum LocationType {
-  BUS_STATION
-  COMPANY_AGENCY
-  AUTHORIZED_BOARDING_POINT
-}
-enum VerificationStatus {
-  PENDING
-  VERIFIED
-  REJECTED
-}
-enum VehicleStatus {
-  ACTIVE
-  INACTIVE
-}
-enum TripStatus {
-  SCHEDULED
-  CANCELLED
-  COMPLETED
-}
-enum SeatStatus {
-  AVAILABLE
-  HELD
-  BOOKED
-}
-enum ReservationStatus {
-  PENDING_PAYMENT
-  CONFIRMED
-  EXPIRED
-  CANCELLED
-}
-enum PaymentStatus {
-  PENDING
-  SUCCEEDED
-  FAILED
-  REFUNDED
-}
-enum TicketStatus {
-  VALID
-  USED
-  CANCELLED
-}
+enum UserRole { CUSTOMER OPERATOR ADMIN SUPER_ADMIN }
+enum UserStatus { ACTIVE PENDING SUSPENDED DISABLED }
+enum CompanyStatus { PENDING APPROVED REJECTED SUSPENDED }
+enum LocationType { BUS_STATION COMPANY_AGENCY AUTHORIZED_BOARDING_POINT }
+enum VerificationStatus { PENDING VERIFIED REJECTED }
+enum VehicleStatus { ACTIVE INACTIVE }
+enum TripStatus { SCHEDULED CANCELLED COMPLETED }
+enum SeatStatus { AVAILABLE HELD BOOKED }
+enum ReservationStatus { PENDING_PAYMENT CONFIRMED EXPIRED CANCELLED }
+enum PaymentStatus { PENDING SUCCEEDED FAILED REFUNDED }
+enum TicketStatus { PENDING_PAYMENT VALID USED CANCELLED }
 
 model User {
   id String @id @default(uuid()) @db.Uuid
@@ -198,7 +150,6 @@ model SeatInventory {
   @@index([tripId, status])
   @@map("seat_inventory")
 }
-
 model Reservation {
   id String @id @default(uuid()) @db.Uuid
   reference String @unique
@@ -220,7 +171,6 @@ model Reservation {
   @@index([status, expiresAt])
   @@map("reservations")
 }
-
 model ReservationSeat {
   id String @id @default(uuid()) @db.Uuid
   reservationId String @db.Uuid
@@ -231,7 +181,6 @@ model ReservationSeat {
   @@unique([seatInventoryId])
   @@map("reservation_seats")
 }
-
 model Payment {
   id String @id @default(uuid()) @db.Uuid
   reservationId String @db.Uuid
@@ -249,14 +198,14 @@ model Payment {
   @@index([reservationId, status])
   @@map("payments")
 }
-
 model Ticket {
   id String @id @default(uuid()) @db.Uuid
   reservationId String @db.Uuid
   reservation Reservation @relation(fields: [reservationId], references: [id], onDelete: Restrict)
   ticketNumber String @unique
+  seatNumber String?
   qrToken String @unique
-  status TicketStatus @default(VALID)
+  status TicketStatus @default(PENDING_PAYMENT)
   usedAt DateTime?
   createdAt DateTime @default(now())
   @@index([reservationId, status])
