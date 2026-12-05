@@ -181,9 +181,17 @@ export class PaymentsService {
     });
   }
 
-  async validateTicket(qrToken: string) {
-    const ticket = await this.prisma.ticket.findUnique({ where: { qrToken }, include: { reservation: { include: { trip: { include: { route: true } } } } } });
+  async validateTicket(qrToken: string, operatorId: string, role: string) {
+    const ticket = await this.prisma.ticket.findUnique({
+      where: { qrToken },
+      include: { reservation: { include: { trip: { include: { route: true, vehicle: { include: { company: true } } } } } } },
+    });
     if (!ticket) throw new NotFoundException('Billet invalide');
+    if (role === 'OPERATOR' &&
+        (ticket.reservation.trip.vehicle.company.ownerId !== operatorId ||
+         ticket.reservation.trip.vehicle.company.status !== 'APPROVED')) {
+      throw new ForbiddenException('Vous ne pouvez contrôler que les billets de votre compagnie approuvée');
+    }
     if (ticket.status !== 'VALID') throw new ConflictException('Billet déjà utilisé ou annulé');
     const changed = await this.prisma.ticket.updateMany({
       where: { id: ticket.id, status: 'VALID' }, data: { status: 'USED', usedAt: new Date() },
