@@ -7,10 +7,14 @@ import { CreateAgencyDto } from './dto/create-agency.dto';
 export class CompaniesService {
   constructor(private readonly prisma: PrismaService) {}
 
-  createCompany(userId: string, dto: CreateCompanyDto) {
-    return this.prisma.company.create({
-      data: { ...dto, ownerId: userId, countryCode: dto.countryCode ?? 'BJ' },
-      select: { id: true, name: true, city: true, status: true, createdAt: true },
+  async createCompany(userId: string, dto: CreateCompanyDto) {
+    return this.prisma.$transaction(async (tx) => {
+      const company = await tx.company.create({
+        data: { ...dto, ownerId: userId, countryCode: dto.countryCode ?? 'BJ' },
+        select: { id: true, name: true, city: true, status: true, createdAt: true },
+      });
+      await tx.user.update({ where: { id: userId }, data: { role: 'OPERATOR' } });
+      return company;
     });
   }
 
