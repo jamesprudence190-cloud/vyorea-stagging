@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Post } from '@nestjs/common';
-import { CurrentUser } from './decorators/current-user.decorator';
+import { CurrentUser, AuthenticatedUser } from './decorators/current-user.decorator';
 import { Public } from './decorators/public.decorator';
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
@@ -22,7 +22,7 @@ export class AuthController {
   }
 
   @Get('users/status')
-  getStatus(@CurrentUser() user: any) {
+  getStatus(@CurrentUser() user: AuthenticatedUser) {
     return { user };
   }
 }
