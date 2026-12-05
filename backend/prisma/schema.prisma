@@ -7,14 +7,14 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-enum UserRole { CUSTOMER OPERATOR ADMIN SUPER_ADMIN }
-enum UserStatus { ACTIVE PENDING SUSPENDED DISABLED }
-enum CompanyStatus { PENDING APPROVED REJECTED SUSPENDED }
-enum LocationType { BUS_STATION COMPANY_AGENCY AUTHORIZED_BOARDING_POINT }
-enum VerificationStatus { PENDING VERIFIED REJECTED }
-enum VehicleStatus { ACTIVE INACTIVE }
-enum TripStatus { SCHEDULED CANCELLED COMPLETED }
-enum SeatStatus { AVAILABLE HELD BOOKED }
+enum UserRole {\n  CUSTOMER\n  OPERATOR\n  ADMIN\n  SUPER_ADMIN\n}
+enum UserStatus {\n  ACTIVE\n  PENDING\n  SUSPENDED\n  DISABLED\n}
+enum CompanyStatus {\n  PENDING\n  APPROVED\n  REJECTED\n  SUSPENDED\n}
+enum LocationType {\n  BUS_STATION\n  COMPANY_AGENCY\n  AUTHORIZED_BOARDING_POINT\n}
+enum VerificationStatus {\n  PENDING\n  VERIFIED\n  REJECTED\n}
+enum VehicleStatus {\n  ACTIVE\n  INACTIVE\n}
+enum TripStatus {\n  SCHEDULED\n  CANCELLED\n  COMPLETED\n}
+enum SeatStatus {\n  AVAILABLE\n  HELD\n  BOOKED\n}
 
 model User {
   id String @id @default(uuid()) @db.Uuid
