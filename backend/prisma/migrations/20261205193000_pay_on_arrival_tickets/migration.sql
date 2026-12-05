@@ -1,0 +1,2 @@
+ALTER TYPE "TicketStatus" ADD VALUE 'PENDING_PAYMENT';
+ALTER TABLE "tickets" ADD COLUMN "seatNumber" TEXT;
