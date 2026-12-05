@@ -1,6 +1,6 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException, ServiceUnavailableException, UnauthorizedException, ForbiddenException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { Prisma, UserRole } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 import { createHmac, randomBytes, timingSafeEqual } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreatePaymentDto } from './dto/create-payment.dto';
@@ -18,25 +18,104 @@ export class PaymentsService {
     if (reservation.status !== 'PENDING_PAYMENT' || reservation.expiresAt <= new Date()) {
       throw new ConflictException('Cette réservation a expiré ou ne peut plus être payée');
     }
+
     const existing = await this.prisma.payment.findUnique({ where: { idempotencyKey: dto.idempotencyKey } });
     if (existing) {
-      if (existing.reservationId !== reservation.id) throw new ConflictException('Clé idempotente déjà utilisée');
-      return { ...existing, integrationStatus: 'PROVIDER_CONFIGURATION_REQUIRED' };
+      if (existing.reservationId !== reservation.id || existing.provider !== dto.provider) {
+        throw new ConflictException('Clé idempotente déjà utilisée pour une autre opération');
+      }
+      return this.intentResponse(existing, dto.provider);
     }
-    const secret = this.config.get<string>(`PAYMENT_${dto.provider}_API_KEY`);
+
     const payment = await this.prisma.payment.create({
       data: {
-        reservationId: reservation.id, provider: dto.provider,
-        amount: reservation.totalAmount, currency: reservation.currency,
+        reservationId: reservation.id,
+        provider: dto.provider,
+        amount: reservation.totalAmount,
+        currency: reservation.currency,
         idempotencyKey: dto.idempotencyKey,
       },
     });
+    return this.intentResponse(payment, dto.provider);
+  }
+
+  private intentResponse(payment: any, provider: string) {
+    const manual = provider === 'CASH_AGENCY' || provider === 'BANK_TRANSFER';
+    const configured = this.config.get<string>(`PAYMENT_${provider}_API_KEY`);
     return {
-      id: payment.id, status: payment.status, provider: payment.provider,
-      amount: payment.amount, currency: payment.currency,
-      integrationStatus: secret ? 'ADAPTER_NOT_IMPLEMENTED' : 'PROVIDER_CONFIGURATION_REQUIRED',
-      message: 'Le paiement réel sera activé après configuration et intégration officielle du prestataire.',
+      id: payment.id,
+      status: payment.status,
+      provider: payment.provider,
+      amount: payment.amount,
+      currency: payment.currency,
+      integrationStatus: provider === 'CASH_AGENCY'
+        ? 'AGENCY_CONFIRMATION_REQUIRED'
+        : provider === 'BANK_TRANSFER'
+          ? 'BANK_RECONCILIATION_REQUIRED'
+          : configured ? 'ADAPTER_NOT_IMPLEMENTED' : 'PROVIDER_CONFIGURATION_REQUIRED',
+      message: provider === 'CASH_AGENCY'
+        ? 'Présentez votre référence de réservation à l’agence de la compagnie. Le billet sera émis après confirmation du paiement par un agent autorisé.'
+        : provider === 'BANK_TRANSFER'
+          ? 'Le virement devra être rapproché et confirmé par VYOREA avant l’émission du billet.'
+          : 'Le paiement réel sera activé après configuration et intégration officielle du prestataire.',
+      manualConfirmation: manual,
     };
+  }
+
+  async confirmCashPayment(operatorId: string, paymentId: string) {
+    return this.prisma.$transaction(async (tx) => {
+      const payment = await tx.payment.findUnique({
+        where: { id: paymentId },
+        include: {
+          reservation: {
+            include: {
+              seats: { include: { seatInventory: true } },
+              trip: { include: { vehicle: { include: { company: true } } } },
+            },
+          },
+        },
+      });
+      if (!payment) throw new NotFoundException('Paiement introuvable');
+      if (payment.provider !== 'CASH_AGENCY') throw new BadRequestException('Ce paiement ne concerne pas un règlement en agence');
+      if (payment.reservation.trip.vehicle.company.ownerId !== operatorId ||
+          payment.reservation.trip.vehicle.company.status !== 'APPROVED') {
+        throw new ForbiddenException('Vous ne pouvez confirmer que les paiements de votre compagnie approuvée');
+      }
+      if (payment.status === 'SUCCEEDED' && payment.reservation.status === 'CONFIRMED') {
+        return { received: true, duplicate: true, reservationReference: payment.reservation.reference };
+      }
+      if (payment.status !== 'PENDING' || payment.reservation.status !== 'PENDING_PAYMENT' ||
+          payment.reservation.expiresAt <= new Date()) {
+        throw new ConflictException('Paiement ou réservation expiré(e) ou déjà traité(e)');
+      }
+
+      const seatIds = payment.reservation.seats.map((seat) => seat.seatInventoryId);
+      const booked = await tx.seatInventory.updateMany({
+        where: { id: { in: seatIds }, status: 'HELD' },
+        data: { status: 'BOOKED' },
+      });
+      if (booked.count !== seatIds.length) throw new ConflictException('Les places ne sont plus bloquées');
+
+      await tx.payment.update({
+        where: { id: payment.id },
+        data: { status: 'SUCCEEDED', providerReference: `CASH-${payment.id}`, rawStatus: 'CONFIRMED_BY_OPERATOR', paidAt: new Date() },
+      });
+      await tx.reservation.update({
+        where: { id: payment.reservationId },
+        data: { status: 'CONFIRMED' },
+      });
+      const tickets = await Promise.all(payment.reservation.seats.map(() =>
+        tx.ticket.create({
+          data: {
+            reservationId: payment.reservationId,
+            ticketNumber: `VYR-${randomBytes(6).toString('hex').toUpperCase()}`,
+            qrToken: randomBytes(32).toString('hex'),
+          },
+          select: { id: true, ticketNumber: true, status: true },
+        }),
+      ));
+      return { received: true, paid: true, reservationReference: payment.reservation.reference, tickets };
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
   }
 
   async handleWebhook(dto: PaymentWebhookDto) {
@@ -58,7 +137,7 @@ export class PaymentsService {
         if (payment.status === 'SUCCEEDED' && dto.outcome === 'SUCCESS') return { received: true, duplicate: true };
         throw new ConflictException('Paiement déjà traité');
       }
-      if (payment.amount.compare(new Prisma.Decimal(dto.amount)) !== 0 || payment.currency !== dto.currency) {
+      if (!payment.amount.equals(new Prisma.Decimal(dto.amount)) || payment.currency !== dto.currency) {
         throw new BadRequestException('Montant ou devise non conforme');
       }
       if (dto.outcome === 'FAILED') {
@@ -78,16 +157,16 @@ export class PaymentsService {
         data: { status: 'SUCCEEDED', providerReference: dto.providerReference, rawStatus: dto.outcome, paidAt: new Date() },
       });
       await tx.reservation.update({ where: { id: payment.reservationId }, data: { status: 'CONFIRMED' } });
-      const tickets = await Promise.all(payment.reservation.seats.map((_, index) => {
-        const ticketNumber = `VYR-${randomBytes(6).toString('hex').toUpperCase()}`;
-        return tx.ticket.create({
+      const tickets = await Promise.all(payment.reservation.seats.map(() =>
+        tx.ticket.create({
           data: {
-            reservationId: payment.reservationId, ticketNumber,
+            reservationId: payment.reservationId,
+            ticketNumber: `VYR-${randomBytes(6).toString('hex').toUpperCase()}`,
             qrToken: randomBytes(32).toString('hex'),
           },
           select: { id: true, ticketNumber: true, status: true },
-        });
-      }));
+        }),
+      ));
       return { received: true, paid: true, tickets };
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
   }
