@@ -153,7 +153,18 @@ export class PaymentsService {
   async validateTicket(qrToken: string, operatorId: string, role: string) {
     const ticket = await this.prisma.ticket.findUnique({
       where: { qrToken },
-      include: { reservation: { include: { trip: { include: { route: true, vehicle: { include: { company: true } } } } } },
+      include: {
+        reservation: {
+          include: {
+            trip: {
+              include: {
+                route: true,
+                vehicle: { include: { company: true } },
+              },
+            },
+          },
+        },
+      },
     });
     if (!ticket) throw new NotFoundException('Billet invalide');
     if (role === 'OPERATOR' && (ticket.reservation.trip.vehicle.company.ownerId !== operatorId || ticket.reservation.trip.vehicle.company.status !== 'APPROVED')) {
