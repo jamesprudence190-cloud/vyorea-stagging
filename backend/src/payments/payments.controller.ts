@@ -17,6 +17,12 @@ export class PaymentsController {
   }
 
   @Roles(UserRole.OPERATOR)
+  @Get('agency/reservations/:reference')
+  getAgencyReservation(@CurrentUser() user: { id: string }, @Param('reference') reference: string) {
+    return this.payments.getAgencyReservation(user.id, reference);
+  }
+
+  @Roles(UserRole.OPERATOR)
   @Post(':paymentId/confirm-cash')
   confirmCash(@CurrentUser() user: { id: string }, @Param('paymentId') paymentId: string) {
     return this.payments.confirmCashPayment(user.id, paymentId);
