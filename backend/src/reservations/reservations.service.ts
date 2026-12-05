@@ -73,6 +73,38 @@ export class ReservationsService {
     }
   }
 
+  async cancel(userId: string, reservationId: string) {
+    return this.prisma.$transaction(async (tx) => {
+      const reservation = await tx.reservation.findFirst({
+        where: { id: reservationId, userId },
+        include: { seats: true },
+      });
+      if (!reservation) throw new NotFoundException('Réservation introuvable');
+      if (reservation.status === 'CANCELLED') {
+        return { cancelled: true, duplicate: true, reference: reservation.reference };
+      }
+      if (reservation.status !== 'PENDING_PAYMENT') {
+        throw new BadRequestException('Seules les réservations en attente de paiement peuvent être annulées en ligne');
+      }
+      await tx.seatInventory.updateMany({
+        where: {
+          id: { in: reservation.seats.map((seat) => seat.seatInventoryId) },
+          status: 'HELD',
+        },
+        data: { status: 'AVAILABLE' },
+      });
+      await tx.payment.updateMany({
+        where: { reservationId: reservation.id, status: 'PENDING' },
+        data: { status: 'FAILED', rawStatus: 'CANCELLED_BY_CUSTOMER' },
+      });
+      await tx.reservation.update({
+        where: { id: reservation.id },
+        data: { status: 'CANCELLED' },
+      });
+      return { cancelled: true, reference: reservation.reference };
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+  }
+
   listMine(userId: string) {
     return this.prisma.reservation.findMany({
       where: { userId },
