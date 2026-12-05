@@ -63,7 +63,7 @@ export class TripsService {
         id: true, departureAt: true, arrivalAt: true, price: true, currency: true,
         route: { select: { originCity: true, destinationCity: true, estimatedDurationMin: true, company: { select: { name: true } } } },
         vehicle: { select: { label: true, seatCapacity: true } },
-        _count: { select: { seats: true } },
+        _count: { select: { seats: { where: { status: 'AVAILABLE' } } } },
       },
       orderBy: { departureAt: 'asc' },
       take: 100,
